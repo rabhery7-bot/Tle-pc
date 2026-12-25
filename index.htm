@@ -2,6 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>
+if(!localStorage.getItem("session"))location.replace("inscription.html");
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bacc S Physique-Chimie</title>
 <style>
@@ -12,6 +15,7 @@ body{margin:0;background:var(--fond);color:var(--texte);font:16px/1.55 system-ui
 main,header{max-width:640px;margin:auto;padding:16px}
 h1{font:700 1.7rem/1.2 Georgia,serif;margin:8px 0}
 h2{font:700 1.3rem Georgia,serif}
+a{color:var(--accent)}
 p.d{color:var(--doux);margin:0}
 details,.bloc{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:12px 14px;margin:10px 0}
 summary{cursor:pointer;font-weight:600}
@@ -26,7 +30,10 @@ progress{width:100%;height:12px;accent-color:var(--accent)}
 </style>
 </head>
 <body>
-<header><h1>Bacc série S<br>Physique-Chimie</h1><p class="d">Réviser, s’entraîner, réussir.</p></header>
+<header>
+<a href="inscription.html" onclick="localStorage.removeItem('session')">Se déconnecter</a>
+<h1>Bacc série S<br>Physique-Chimie</h1><p class="d">Réviser, s’entraîner, réussir.</p>
+</header>
 <main id="vue"></main>
 <nav id="menu"></nav>
 <script>
@@ -54,7 +61,7 @@ const QUIZ=[
 ["L’interfrange est donnée par :",["i = a/(λD)","i = λa/D","i = λD/a"],2,"i = λD/a."],
 ["Après 2 périodes, il reste :",["La moitié","Le quart","Rien"],1,"(1/2)² = 1/4."],
 ["L’estérification est :",["Rapide et totale","Lente et limitée","Explosive"],1,"Elle atteint un équilibre."]];
-const CLE="baccS";
+const CLE="baccS_"+localStorage.getItem("session");
 let etat={lus:[],record:0};
 try{etat=Object.assign(etat,JSON.parse(localStorage.getItem(CLE)))}catch(e){}
 function garder(){try{localStorage.setItem(CLE,JSON.stringify(etat))}catch(e){}}
