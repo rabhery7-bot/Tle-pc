@@ -1,65 +1,39 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inscription - Bacc S</title>
-<style>
-body{font:16px system-ui,sans-serif;background:#eef3f1;color:#14302b;padding:20px}
-main{max-width:380px;margin:30px auto;background:#fff;padding:20px;border-radius:10px}
-input,button{display:block;width:100%;box-sizing:border-box;padding:11px;margin:8px 0;font:inherit}
-button{background:#0b7a6a;color:#fff;border:0;border-radius:8px}
-</style>
-</head>
-<body>
-<main>
-<h2>Accès étudiant</h2>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inscription - Bacc S</title>
+<style>body{font:16px system-ui,sans-serif;background:#eef3f1;color:#14302b;padding:20px}main{max-width:380px;margin:30px auto;background:#fff;padding:20px;border-radius:10px}input,button{display:block;width:100%;box-sizing:border-box;padding:11px;margin:8px 0;font:inherit}button{background:#0b7a6a;color:#fff;border:0;border-radius:8px}</style></head>
+<body><main><h2>Accès étudiant</h2>
 <input id="mail" type="email" placeholder="Votre e-mail">
 <input id="mdp" type="password" placeholder="Mot de passe (6 caractères min.)">
-<input id="mdp2" type="password" placeholder="Confirmer (inscription seulement)">
-<button id="creer">Créer mon mot de passe</button>
-<button id="entrer">Se connecter</button>
-<p id="msg"></p>
-</main>
-<script>
-// Remplacez par les vrais e-mails, en minuscules
-const AUTORISES=[
-"rabherilala@gmail.com","etudiant02@example.com","etudiant03@example.com","etudiant04@example.com","etudiant05@example.com",
-"rabhery7@gmail.com","etudiant07@example.com","etudiant08@example.com","etudiant09@example.com","etudiant10@example.com",
-"radstephane9@gmail.com","etudiant12@example.com","etudiant13@example.com","etudiant14@example.com","etudiant15@example.com",
-"etudiant16@example.com","etudiant17@example.com","etudiant18@example.com","etudiant19@example.com","etudiant20@example.com",
-"etudiant21@example.com","etudiant22@example.com","etudiant23@example.com","etudiant24@example.com","etudiant25@example.com",
-"etudiant26@example.com","etudiant27@example.com","etudiant28@example.com","etudiant29@example.com","etudiant30@example.com",
-"etudiant31@example.com","etudiant32@example.com","etudiant33@example.com","etudiant34@example.com","etudiant35@example.com",
-"etudiant36@example.com","etudiant37@example.com","etudiant38@example.com","etudiant39@example.com","etudiant40@example.com",
-"etudiant41@example.com","etudiant42@example.com","etudiant43@example.com","etudiant44@example.com","etudiant45@example.com",
-"etudiant46@example.com","etudiant47@example.com","etudiant48@example.com","etudiant49@example.com","etudiant50@example.com"];
-
-const $=id=>document.getElementById(id);
-const dire=t=>$("msg").textContent=t;
-const email=()=>$("mail").value.trim().toLowerCase();
-
-async function hacher(t){
-  const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));
-  return Array.from(new Uint8Array(h),b=>b.toString(16).padStart(2,"0")).join("");
-}
-function ouvrir(m){
-  localStorage.setItem("session",m);
-  location.href="index.html";
-}
+<button id="creer">S’inscrire</button><button id="entrer">Se connecter</button><button id="oubli">Mot de passe oublié</button>
+<p id="msg"></p></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,doc,getDocFromServer} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const app=initializeApp({
+apiKey:"AIzaSyAxd-MywcP74_w22TRmvy3wRH5I-0om7FQ",
+authDomain:"bacc-pc.firebaseapp.com",
+projectId:"bacc-pc",
+storageBucket:"bacc-pc.firebasestorage.app",
+messagingSenderId:"111609086486",
+appId:"1:111609086486:web:67f73c56cfab850dbe6b37"});
+const auth=getAuth(app),db=getFirestore(app);
+auth.languageCode="fr";
+const $=id=>document.getElementById(id),dire=t=>$("msg").textContent=t,mail=()=>$("mail").value.trim();
 $("creer").onclick=async()=>{
-  const m=email(),p=$("mdp").value;
-  if(!AUTORISES.includes(m))return dire("E-mail non autorisé.");
-  if(localStorage.getItem("mdp_"+m))return dire("Compte déjà créé : connectez-vous.");
-  if(p.length<6||p!==$("mdp2").value)return dire("Mot de passe trop court ou différent.");
-  localStorage.setItem("mdp_"+m,await hacher(m+p));
-  ouvrir(m);
-};
+ try{const r=await createUserWithEmailAndPassword(auth,mail(),$("mdp").value);
+ await sendEmailVerification(r.user);
+ dire("Lien envoyé. Vérifiez votre boîte mail et les spams, cliquez sur le lien, puis « Se connecter ».")}
+ catch(e){dire("Inscription impossible : "+e.code)}};
 $("entrer").onclick=async()=>{
-  const m=email();
-  if(AUTORISES.includes(m)&&localStorage.getItem("mdp_"+m)===await hacher(m+$("mdp").value))ouvrir(m);
-  else dire("E-mail ou mot de passe incorrect.");
-};
-</script>
-</body>
-</html>
+ try{const {user}=await signInWithEmailAndPassword(auth,mail(),$("mdp").value);
+ await user.reload();
+ if(!user.emailVerified){await sendEmailVerification(user);return dire("E-mail pas encore validé. Un nouveau lien vient d’être envoyé.")}
+ await user.getIdToken(true);
+ await getDocFromServer(doc(db,"acces","ok"));
+ location.href="index.html"}
+ catch(e){dire(e.code==="permission-denied"?"Cet e-mail n’est pas autorisé.":"Connexion impossible : "+e.code)}};
+$("oubli").onclick=async()=>{
+ try{await sendPasswordResetEmail(auth,mail());dire("Si ce compte existe, un e-mail a été envoyé.")}
+ catch(e){dire("Saisissez un e-mail valide.")}};
+</script></body></html>
