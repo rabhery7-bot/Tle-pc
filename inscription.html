@@ -28,7 +28,7 @@ $("creer").onclick=async()=>{
 $("entrer").onclick=async()=>{
  try{const {user}=await signInWithEmailAndPassword(auth,mail(),$("mdp").value);
  await user.reload();
- if(!user.emailVerified){await sendEmailVerification(user);return dire("E-mail pas encore validé. Un nouveau lien vient d’être envoyé.")}
+ if(!user.emailVerified){return dire("E-mail pas encore validé. Cliquez sur le lien reçu par mail (voir aussi les spams).")}
  await user.getIdToken(true);
  await getDocFromServer(doc(db,"acces","ok"));
  location.href="index.html"}
