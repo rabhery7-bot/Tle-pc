@@ -1,10 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bacc S Physique-Chimie</title>
-<style id="cache">body{display:none}</style>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- LIEN VERS LE FICHIER JS (mode hors ligne) -->
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");</script>
+<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
+<title>Bacc S Physique-Chimie</title><style id="cache">body{display:none}</style>
 <style>
 :root{color-scheme:light;--fond:#eef3f1;--carte:#fff;--texte:#14302b;--doux:#526b65;--accent:#0b7a6a;--sur:#fff;--trait:#c9d9d4;--ok:#d5f0dc;--non:#f8d9dc}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--fond:#10201d;--carte:#182d29;--texte:#e4f1ed;--doux:#9bb8b1;--accent:#5fd0bb;--sur:#08201b;--trait:#2d4a44;--ok:#1d4a2c;--non:#5a262c}}
@@ -14,93 +13,192 @@ main,header{max-width:640px;margin:auto;padding:16px}
 h1{font:700 1.7rem/1.2 Georgia,serif;margin:8px 0}
 h2{font:700 1.3rem Georgia,serif}
 p.d{color:var(--doux);margin:0}
-details,.bloc{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:12px 14px;margin:10px 0}
-summary{cursor:pointer;font-weight:600}
+.bloc{background:var(--carte);border:1px solid var(--trait);border-radius:10px;padding:12px 14px;margin:10px 0}
 button{font:inherit;cursor:pointer;border:1px solid var(--accent);border-radius:8px;padding:10px 14px;background:var(--accent);color:var(--sur)}
 .choix{display:block;width:100%;text-align:left;margin:8px 0;background:var(--carte);color:var(--texte);border-color:var(--trait)}
 .choix.ok{background:var(--ok)}.choix.non{background:var(--non)}
-.f{font:1.05rem Georgia,serif;border-left:4px solid var(--accent);padding:4px 10px;margin:8px 0;overflow-x:auto}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:var(--carte);border-top:1px solid var(--trait);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;max-width:128px;background:none;border:0;color:var(--doux);padding:8px 2px;font-size:.85rem}
 nav button.actif{color:var(--accent);font-weight:700}
-progress{width:100%;height:12px;accent-color:var(--accent)}
-</style>
-</head>
-<body>
-<header><button id="sortir">Se déconnecter</button><h1>Bacc série S<br>Physique-Chimie</h1><p class="d">Réviser, s’entraîner, réussir.</p></header>
-<main id="vue"></main>
-<nav id="menu"></nav>
+.bloc button{margin:6px 6px 0 0}#lecteur{position:fixed;inset:0;z-index:20;background:#000;display:none;flex-direction:column}
+#barre{display:flex;gap:6px;padding:6px}#zone{flex:1;overflow:auto;position:relative;text-align:center}
+.page{margin:0 auto 8px;background:#fff}video,iframe{width:100%;height:100%;border:0}
+#marque{position:absolute;top:45%;left:0;right:0;text-align:center;color:#fff;opacity:.4;text-shadow:0 0 4px #000;font:700 1.2rem sans-serif;transform:rotate(-20deg);pointer-events:none}
+</style></head><body>
+<header><button id="sortir">Se déconnecter</button><h1>Bacc série S<br>Physique-Chimie</h1><p class="d" id="etatnet"></p></header>
+<main id="vue"></main><nav id="menu"></nav>
+<div id="lecteur"><div id="barre"><button onclick="fermer()">Fermer</button><button onclick="zoomer(-.25)">−</button><button onclick="zoomer(.25)">+</button><button onclick="plein()">Plein écran</button></div><div id="zone"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js"></script>
 <script>
+// COLLEZ VOS LIENS entre les guillemets : [titre, lien]
+// Cours : "cours/lecon01.pdf"
+// Vidéos : "videos/lecon01.mp4" ou lien YouTube
+// Exercices : "exercices/exo01.pdf"
 const COURS=[
-["Chimie organique","Alcools","Un alcool porte un groupe –OH sur un carbone tétraédrique. L’oxydation ménagée d’un alcool primaire donne un aldéhyde puis un acide ; un alcool secondaire donne une cétone.","CₙH₂ₙ₊₂O"],
-["Chimie organique","Amines et acides carboxyliques","Les amines sont des bases. Un acide et un alcool donnent un ester et de l’eau : réaction lente et limitée.","R–COOH + R’–OH ⇌ R–COO–R’ + H₂O"],
-["Chimie générale","Acides, bases et dosage","Le pH mesure l’acidité. À l’équivalence, les réactifs ont été introduits dans les proportions stœchiométriques.","pH = −log[H₃O⁺]\nCaVa = CbVb (monoacide et monobase)"],
-["Chimie générale","Cinétique chimique","La vitesse dépend notamment de la température, des concentrations et du catalyseur.","v = (1/V)·dx/dt"],
-["Mécanique","Dynamique et projectile","Dans un référentiel galiléen, on applique le théorème du centre d’inertie.","ΣF = m·a\ny = −g x²/(2v₀² cos²α) + x tan α"],
-["Mécanique","Satellites et oscillateurs","Orbite circulaire : mouvement uniforme. Le pendule élastique non amorti a un mouvement sinusoïdal.","v = √(GM/r)\nT₀ = 2π√(m/k)"],
-["Électricité","Électromagnétisme","Un conducteur parcouru par un courant dans un champ magnétique subit la force de Laplace. Une variation de flux crée une f.é.m.","F = B·I·ℓ·sin θ\ne = −dΦ/dt"],
-["Électricité","Circuit RLC série","À la résonance d’intensité, l’impédance est minimale et égale à R.","Z = √(R² + (Lω − 1/(Cω))²)\nf₀ = 1/(2π√(LC))"],
-["Optique et nucléaire","Interférences et effet photoélectrique","Les interférences montrent l’aspect ondulatoire de la lumière, l’effet photoélectrique son aspect corpusculaire.","i = λD/a\nhν = W₀ + Ec(max)"],
-["Optique et nucléaire","Radioactivité","Le nombre de noyaux restants est divisé par deux à chaque période T.","N(t) = N₀·e^(−λt)\nT = ln 2 / λ"]];
+["Les alcools",""],
+["Les amines",""],
+["Les acides carboxyliques et dérivés",""],
+["Estérification et saponification",""],
+["Les acides aminés",""],
+["Cinétique chimique",""],
+["pH des solutions",""],
+["Acides et bases faibles",""],
+["Dosages acide-base",""],
+["Cinématique",""],
+["Dynamique et projectile",""],
+["Satellites",""],
+["Oscillateurs mécaniques",""],
+["Champ magnétique et Laplace",""],
+["Induction et auto-induction",""],
+["Circuit RLC série",""],
+["Ondes et interférences",""],
+["Effet photoélectrique",""],
+["Niveaux d’énergie de l’atome",""],
+["Radioactivité et réactions nucléaires",""]];
+const VIDEOS=[
+["Les alcools",""],
+["Les amines",""],
+["Les acides carboxyliques et dérivés",""],
+["Estérification et saponification",""],
+["Les acides aminés",""],
+["Cinétique chimique",""],
+["pH des solutions",""],
+["Acides et bases faibles",""],
+["Dosages acide-base",""],
+["Cinématique",""],
+["Dynamique et projectile",""],
+["Satellites",""],
+["Oscillateurs mécaniques",""],
+["Champ magnétique et Laplace",""],
+["Induction et auto-induction",""],
+["Circuit RLC série",""],
+["Ondes et interférences",""],
+["Effet photoélectrique",""],
+["Niveaux d’énergie de l’atome",""],
+["Radioactivité et réactions nucléaires",""]];
 const EXOS=[
-["Chute libre","Un objet est lâché sans vitesse d’une hauteur h = 20 m (g = 10 m/s²). Trouver la durée de chute et la vitesse à l’arrivée.","h = gt²/2, donc t = √(2h/g) = 2 s. v = gt = 20 m/s."],
-["pH d’un acide fort","Calculer le pH d’une solution d’acide chlorhydrique de concentration 1,0×10⁻² mol/L.","Acide fort : [H₃O⁺] = C, donc pH = −log(10⁻²) = 2."],
-["Résonance","L = 0,10 H et C = 10 µF. Calculer la fréquence propre.","f₀ = 1/(2π√(LC)) = 1/(2π×10⁻³) ≈ 159 Hz."],
-["Décroissance radioactive","Période T = 8 jours. Quelle fraction reste après 24 jours ?","24 jours = 3T, il reste (1/2)³ = 1/8."]];
-// [question, choix, indice de la bonne réponse, explication]
+["Exercice sur les alcools",""],
+["Exercice sur les amines",""],
+["Exercice sur les acides et dérivés",""],
+["Exercice sur l’estérification",""],
+["Exercice sur les acides aminés",""],
+["Exercice de cinétique chimique",""],
+["Exercice sur le pH",""],
+["Exercice sur les acides faibles",""],
+["Exercice de dosage",""],
+["Exercice de cinématique",""],
+["Exercice sur le projectile",""],
+["Exercice sur les satellites",""],
+["Exercice sur les oscillateurs",""],
+["Exercice sur la force de Laplace",""],
+["Exercice sur l’induction",""],
+["Exercice sur le circuit RLC",""],
+["Exercice sur les interférences",""],
+["Exercice sur l’effet photoélectrique",""],
+["Exercice sur les niveaux d’énergie",""],
+["Exercice sur la radioactivité",""]];
+// QCM : [question, choix, numéro de la bonne réponse (0, 1 ou 2), explication]
 const QUIZ=[
 ["L’oxydation ménagée d’un alcool secondaire donne :",["Un aldéhyde","Une cétone","Un ester"],1,"Alcool secondaire → cétone."],
 ["Le pH d’une solution de HCl à 0,001 mol/L est :",["1","3","11"],1,"pH = −log(10⁻³) = 3."],
 ["À la résonance d’un circuit RLC série :",["Z = R","Z est maximale","I = 0"],0,"Lω = 1/(Cω), donc Z = R."],
 ["L’interfrange est donnée par :",["i = a/(λD)","i = λa/D","i = λD/a"],2,"i = λD/a."],
 ["Après 2 périodes, il reste :",["La moitié","Le quart","Rien"],1,"(1/2)² = 1/4."],
-["L’estérification est :",["Rapide et totale","Lente et limitée","Explosive"],1,"Elle atteint un équilibre."]];
-const CLE="baccS";
-let etat={lus:[],record:0};
-try{etat=Object.assign(etat,JSON.parse(localStorage.getItem(CLE)))}catch(e){}
-function garder(){try{localStorage.setItem(CLE,JSON.stringify(etat))}catch(e){}}
-const vue=document.getElementById("vue"),menu=document.getElementById("menu");
-const PAGES={Accueil:accueil,Cours:cours,Formules:formules,Exercices:exos,Quiz:()=>{n=0;score=0;quiz()}};
-let n=0,score=0;
-function aller(p){
-  [...menu.children].forEach(b=>b.classList.toggle("actif",b.textContent===p));
-  PAGES[p]();window.scrollTo(0,0);
+["L’estérification est :",["Rapide et totale","Lente et limitée","Explosive"],1,"Elle atteint un équilibre."],
+["Un alcool tertiaire, en oxydation ménagée :",["Donne une cétone","Ne s’oxyde pas","Donne un acide"],1,"Il n’a pas d’hydrogène sur le carbone fonctionnel."],
+["La formule générale d’un alcane est :",["CₙH₂ₙ₊₂","CₙH₂ₙ","CₙH₂ₙ₋₂"],0,"Alcane : CₙH₂ₙ₊₂."],
+["La saponification est une réaction :",["Limitée","Réversible","Totale"],2,"Ester + base forte : réaction totale."],
+["Une amine dans l’eau est :",["Un acide","Une base","Neutre"],1,"Le doublet de l’azote capte un proton."],
+["À 25 °C, le produit ionique de l’eau vaut :",["10⁻¹⁴","10⁻⁷","10¹⁴"],0,"Ke = 10⁻¹⁴."],
+["À la demi-équivalence d’un acide faible :",["pH = 7","pH = 14","pH = pKa"],2,"[AH] = [A⁻]."],
+["Un catalyseur :",["Déplace l’équilibre","Accélère la réaction","Est consommé"],1,"Il modifie la vitesse, pas l’état final."],
+["L’unité d’une force est :",["Le newton","Le joule","Le watt"],0,"Force : newton (N)."],
+["L’énergie cinétique vaut :",["m·v","m·g·h","½·m·v²"],2,"Ec = ½mv²."],
+["La période d’un pendule élastique est :",["2π√(k/m)","2π√(m/k)","√(m/k)"],1,"T₀ = 2π√(m/k)."],
+["Un satellite en orbite circulaire plus haute va :",["Moins vite","Plus vite","À la même vitesse"],0,"v = √(GM/r)."],
+["Si α = 45°, sans frottement et au même niveau, la portée est :",["Nulle","Minimale","Maximale"],2,"Portée = v₀² sin 2α / g."],
+["L’unité du champ magnétique est :",["Le weber","Le tesla","Le henry"],1,"B se mesure en tesla."],
+["La loi de Lenz dit que le courant induit :",["S’oppose à sa cause","Renforce sa cause","Est constant"],0,"Il s’oppose à la variation de flux."],
+["L’impédance d’un condensateur est :",["Cω","R","1/(Cω)"],2,"Z = 1/(Cω)."],
+["La tension efficace d’un signal sinusoïdal est :",["Um·√2","Um/√2","Um/2"],1,"U = Um/√2."],
+["La fréquence d’une onde de période 0,02 s est :",["50 Hz","20 Hz","200 Hz"],0,"f = 1/T."],
+["L’effet photoélectrique a lieu si :",["ν < ν₀","La lumière est intense","ν ≥ ν₀"],2,"Il faut dépasser la fréquence seuil."],
+["Une particule α est :",["Un électron","Un noyau d’hélium","Un photon"],1,"Noyau ⁴₂He."],
+["En désintégration β⁻, le numéro atomique Z :",["Augmente de 1","Diminue de 1","Ne change pas"],0,"Un neutron devient un proton."]];
+const $=i=>document.getElementById(i),vue=$("vue"),F="bacc-fichiers";
+const L={Cours:COURS,Vidéos:VIDEOS,Exercices:EXOS};
+let n=0,score=0,page="Cours",pdf=null,zoom=1,obs=null,blob="";
+async function liste(p){
+ page=p;const c=await caches.open(F);
+ let h="<h2>"+p+"</h2>";
+ for(let i=0;i<L[p].length;i++){
+  const [t,u]=L[p][i],ok=u&&await c.match(u),yt=/youtu/.test(u);
+  h+=`<div class="bloc"><b>${i+1}. ${t}</b><br>`+(!u?"<small>Bientôt disponible</small>":`<button onclick="ouvrir(${i})">Ouvrir</button>`+(yt?"<small>En ligne seulement</small>":ok?`<button onclick="effacer(${i})">Supprimer ✓</button>`:`<button onclick="telecharger(${i},this)">Télécharger</button>`))+"</div>";
+ }
+ if(page===p)vue.innerHTML=h;
 }
-Object.keys(PAGES).forEach(p=>{const b=document.createElement("button");b.textContent=p;b.onclick=()=>aller(p);menu.appendChild(b)});
-function accueil(){
-  vue.innerHTML=`<div class="bloc"><h2>Ta progression</h2><progress max="${COURS.length}" value="${etat.lus.length}"></progress><p>${etat.lus.length} leçons apprises sur ${COURS.length}</p><p>Meilleur score au quiz : ${etat.record}/${QUIZ.length}</p></div><button onclick="aller('Cours')">Continuer à réviser</button>`;
+async function telecharger(i,b){
+ b.disabled=true;b.textContent="Téléchargement…";
+ try{await (await caches.open(F)).add(L[page][i][1]);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();liste(page)}
+ catch(e){b.disabled=false;b.textContent="Échec, réessayer"}
 }
-function cours(){
-  let h="",ch="";
-  COURS.forEach(([c,t,x,f],i)=>{
-    if(c!==ch){h+=`<h2>${c}</h2>`;ch=c}
-    h+=`<details><summary>${t}</summary><p>${x}</p><div class="f">${f.replace(/\n/g,"<br>")}</div><button onclick="lu(${i},this)">${etat.lus.includes(i)?"Apprise ✓":"Marquer comme apprise"}</button></details>`;
-  });
-  vue.innerHTML=h;
-}
-function lu(i,b){if(!etat.lus.includes(i)){etat.lus.push(i);garder()}b.textContent="Apprise ✓"}
-function formules(){
-  vue.innerHTML="<h2>Aide-mémoire</h2>"+COURS.map(c=>`<div class="bloc"><b>${c[1]}</b><div class="f">${c[3].replace(/\n/g,"<br>")}</div></div>`).join("");
-}
-function exos(){
-  vue.innerHTML="<h2>Exercices corrigés</h2>"+EXOS.map(([t,q,r])=>`<div class="bloc"><b>${t}</b><p>${q}</p><details><summary>Voir la correction</summary><p>${r}</p></details></div>`).join("");
-}
-function quiz(){
-  if(n===QUIZ.length){
-    etat.record=Math.max(etat.record,score);garder();
-    vue.innerHTML=`<div class="bloc"><h2>Score : ${score}/${QUIZ.length}</h2><button onclick="aller('Quiz')">Recommencer</button></div>`;return;
+async function effacer(i){await (await caches.open(F)).delete(L[page][i][1]);liste(page)}
+async function ouvrir(i){
+ const u=L[page][i][1],z=$("zone");
+ $("lecteur").style.display="flex";z.textContent="Chargement…";
+ try{
+  const yt=u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  if(page==="Vidéos"&&yt){z.innerHTML=`<iframe src="https://www.youtube.com/embed/${yt[1]}?fs=0" allow="encrypted-media"></iframe><div id="marque">Cours préparation Bacc S</div>`;return}
+  const r=await (await caches.open(F)).match(u)||await fetch(u);
+  if(!r.ok)throw 0;
+  if(page==="Vidéos"){
+   blob=URL.createObjectURL(await r.blob());
+   z.innerHTML=`<video src="${blob}" controls playsinline controlslist="nodownload nofullscreen" disablepictureinpicture></video><div id="marque">Cours préparation Bacc S</div>`;
+  }else{
+   pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js";
+   pdf=await pdfjsLib.getDocument({data:await r.arrayBuffer(),isEvalSupported:false}).promise;
+   zoom=1;dessiner();
   }
-  const [q,choix]=QUIZ[n];
-  vue.innerHTML=`<p class="d">Question ${n+1} sur ${QUIZ.length}</p><h2>${q}</h2>${choix.map((c,i)=>`<button class="choix" onclick="repondre(${i})">${c}</button>`).join("")}<div id="retour"></div>`;
+ }catch(e){z.innerHTML="<p style='color:#fff'>Impossible d’ouvrir. Vérifiez le lien ou la connexion.</p>"}
 }
-function repondre(i){
-  const [,,bon,expl]=QUIZ[n],bs=vue.querySelectorAll(".choix");
-  bs.forEach(b=>b.disabled=true);
-  bs[bon].classList.add("ok");
-  if(i===bon)score++;else bs[i].classList.add("non");
-  document.getElementById("retour").innerHTML=`<p>${expl}</p><button onclick="n++;quiz()">Suivant</button>`;
+async function dessiner(){
+ const z=$("zone");if(obs)obs.disconnect();z.innerHTML="";
+ const v=(await pdf.getPage(1)).getViewport({scale:1}),l=(z.clientWidth-8)*zoom;
+ obs=new IntersectionObserver(es=>es.forEach(async e=>{
+  const d=e.target;
+  if(!e.isIntersecting){d.innerHTML="";d.dataset.f="";return}
+  if(d.dataset.f)return;d.dataset.f=1;
+  const p=await pdf.getPage(+d.dataset.n),b=p.getViewport({scale:1});
+  const dpr=Math.min(window.devicePixelRatio||1,3,4096/l);
+  const vp=p.getViewport({scale:l/b.width*dpr}),c=document.createElement("canvas");
+  c.width=vp.width;c.height=vp.height;c.style.width=l+"px";
+  d.style.height="auto";d.innerHTML="";d.appendChild(c);
+  p.render({canvasContext:c.getContext("2d"),viewport:vp});
+ }),{root:z,rootMargin:"300px"});
+ for(let i=1;i<=pdf.numPages;i++){const d=document.createElement("div");d.className="page";d.dataset.n=i;d.style.width=l+"px";d.style.height=l*v.height/v.width+"px";z.appendChild(d);obs.observe(d)}
 }
-aller("Accueil");
+function zoomer(x){if(pdf){zoom=Math.min(3,Math.max(1,zoom+x));dessiner()}}
+function plein(){const e=$("lecteur");if(document.fullscreenElement)document.exitFullscreen();else if(e.requestFullscreen)e.requestFullscreen()}
+function fermer(){if(document.fullscreenElement)document.exitFullscreen();if(obs)obs.disconnect();pdf=null;$("zone").innerHTML="";if(blob)URL.revokeObjectURL(blob);$("lecteur").style.display="none"}
+function quiz(){
+ if(n===QUIZ.length){vue.innerHTML=`<div class="bloc"><h2>Score : ${score}/${n}</h2><button onclick="aller('QCM')">Recommencer</button></div>`;return}
+ const [q,ch]=QUIZ[n];
+ vue.innerHTML=`<p class="d">Question ${n+1}/${QUIZ.length}</p><h2>${q}</h2>`+ch.map((c,i)=>`<button class="choix" onclick="rep(${i})">${c}</button>`).join("")+'<div id="retour"></div>';
+}
+function rep(i){
+ const [,,bon,x]=QUIZ[n],bs=vue.querySelectorAll(".choix");
+ bs.forEach(b=>b.disabled=true);bs[bon].classList.add("ok");
+ if(i===bon)score++;else bs[i].classList.add("non");
+ $("retour").innerHTML=`<p>${x}</p><button onclick="n++;quiz()">Suivant</button>`;
+}
+function aller(p){
+ [...$("menu").children].forEach(b=>b.classList.toggle("actif",b.textContent===p));
+ if(L[p])liste(p);else{page=p;n=score=0;quiz()}
+ window.scrollTo(0,0);
+}
+["Cours","Vidéos","Exercices","QCM"].forEach(p=>{const b=document.createElement("button");b.textContent=p;b.onclick=()=>aller(p);$("menu").appendChild(b)});
+const net=()=>$("etatnet").textContent=navigator.onLine?"En ligne":"Hors ligne : lisez vos fichiers téléchargés";
+window.ononline=window.onoffline=net;net();aller("Cours");
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -114,12 +212,13 @@ storageBucket:"bacc-pc.firebasestorage.app",
 messagingSenderId:"111609086486",
 appId:"1:111609086486:web:67f73c56cfab850dbe6b37"});
 const auth=getAuth(app),db=getFirestore(app);
+// Redirection vers inscription.html si l’accès n’est pas autorisé
 onAuthStateChanged(auth,async u=>{
- try{if(!u||!u.emailVerified)throw 0;
- await getDocFromServer(doc(db,"acces","ok"));
- document.getElementById("cache").remove()}
- catch(e){location.replace("inscription.html")}});
+ const non=()=>{localStorage.removeItem("acces");location.replace("inscription.html")};
+ if(!u||!u.emailVerified)return non();
+ try{await getDocFromServer(doc(db,"acces","ok"));localStorage.setItem("acces",u.uid)}
+ catch(e){if(e.code!=="unavailable"||localStorage.getItem("acces")!==u.uid)return non()}
+ const c=document.getElementById("cache");if(c)c.remove();
+});
 document.getElementById("sortir").onclick=()=>signOut(auth);
-</script>
-</body>
-</html>
+</script></body></html>
